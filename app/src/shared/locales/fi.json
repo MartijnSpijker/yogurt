@@ -770,5 +770,9 @@
   "Send feedback": "Lähetä palautetta",
   "Help and settings": "Ohje ja asetukset",
   "Yogurt menu": "Yogurt-valikko",
-  "Restart to update · {version}": "Käynnistä uudelleen ja päivitä · {version}"
+  "Restart to update · {version}": "Käynnistä uudelleen ja päivitä · {version}",
+  "Turn on your microphone": "Turn on your microphone",
+  "Turn off your microphone": "Turn off your microphone",
+  "Your mic is off: only the call is recorded. Click to turn it on.": "Your mic is off: only the call is recorded. Click to turn it on.",
+  "Turn off your mic, so what is said near you is not recorded": "Turn off your mic, so what is said near you is not recorded"
 }

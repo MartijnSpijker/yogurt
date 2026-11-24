@@ -25,13 +25,14 @@ export class WidgetModel {
   private savePending = false
   private pausedAt: number | null = null
   private pausedMs = 0
+  private micMuted = false
   /** the recording stopped by itself because the call ended */
   private byCall = false
 
   start(m: { id: string; title: string; startedAt: number }) {
     this.m = m; this.kind = 'recording'
     this.missingAudio.clear(); this.textHint = null; this.hiccupUntil = 0; this.crashed = false; this.savePending = false
-    this.pausedAt = null; this.pausedMs = 0; this.byCall = false
+    this.pausedAt = null; this.pausedMs = 0; this.byCall = false; this.micMuted = false
   }
   get meetingId(): string | null { return this.m?.id ?? null }
   /** a new title for the meeting shown; true when it changed */
@@ -54,6 +55,8 @@ export class WidgetModel {
     this.pause(false, now)
     this.endedAt = now; this.kind = 'captured'
   }
+  /** the person's mic is off (true) or on again */
+  muteMic(muted: boolean) { if (this.m) this.micMuted = muted }
   /** said just before the stop it causes, so the finished card can say why */
   callEnded() { if (this.m && this.kind === 'recording') this.byCall = true }
   hide() { this.m = null }
@@ -77,6 +80,7 @@ export class WidgetModel {
       kind: this.kind, meetingId: m.id, title: m.title,
       elapsedMs: Math.max(0, end - m.startedAt - this.pausedMs), at: now, note, crashed: this.crashed,
       ...(this.pausedAt !== null ? { paused: true } : {}),
+      ...(this.micMuted && this.kind === 'recording' ? { micMuted: true as const } : {}),
       ...(this.byCall && this.kind === 'captured' ? { callEnded: true as const } : {}),
     }
   }

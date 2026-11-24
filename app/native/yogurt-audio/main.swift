@@ -441,6 +441,13 @@ final class SystemAudio {
 
 // MARK: the microphone
 
+/// Zeroes a buffer in place: silence in any linear PCM format
+func silence(_ b: AVAudioPCMBuffer) {
+  for buf in UnsafeMutableAudioBufferListPointer(b.mutableAudioBufferList) {
+    if let d = buf.mData { memset(d, 0, Int(buf.mDataByteSize)) }
+  }
+}
+
 final class Mic {
   var engine: AVAudioEngine?
   /// the microphone to record from; nil: the Mac's default input
@@ -673,6 +680,8 @@ final class Recorder {
   let me: Track, them: Track
   var mic: Mic!, sys: SystemAudio!
   var paused = false, finishing = false, sysAllowed = true
+  /// the widget's mic switch: while on, the mic's buffers become silence (me.m4a keeps its time, nothing said is kept or transcribed)
+  var micMuted = false
   var timer: DispatchSourceTimer?
   var micRebuild: DispatchWorkItem?, sysRebuild: DispatchWorkItem?
   /// mic starts that failed in a row (retryMic)
@@ -684,7 +693,7 @@ final class Recorder {
 
   init(dir: URL) {
     me = Track("me", dir: dir); them = Track("them", dir: dir)
-    mic = Mic { [unowned self] b in if !self.paused && !self.finishing { self.me.append(b) } }
+    mic = Mic { [unowned self] b in if !self.paused && !self.finishing { if self.micMuted { silence(b) }; self.me.append(b) } }
     sys = SystemAudio { [unowned self] b, heard in if !self.paused && !self.finishing { self.them.append(b, heardMs: heard) } }
     sys.onRateChange = { [unowned self] in self.rebuildSystem() }
   }
@@ -848,6 +857,8 @@ final class Recorder {
     switch c {
     case "pause": paused = true; me.flushPending(); them.flushPending()
     case "resume": paused = false; me.resync(); them.resync()
+    case "mute-mic": micMuted = true
+    case "unmute-mic": micMuted = false
     case "stop": finish()
     case _ where c.hasPrefix("mic "): chooseMic(String(c.dropFirst(4)).trimmingCharacters(in: .whitespaces))
     // local measurements only (YOGURT_AUDIO_TEST=1): the engine stopped as a configuration change stops it, then

@@ -41,6 +41,7 @@ const api: YogurtApi = {
     },
     open: () => { ipcRenderer.send('widget:open') },
     stop: () => { ipcRenderer.send('widget:stop') },
+    muteMic: (muted) => { ipcRenderer.send('widget:mute-mic', muted) },
     layout: () => ipcRenderer.invoke('widget:layout'),
     onLayout: (cb) => {
       const on = (_e: unknown, layout: WidgetLayout) => cb(layout)

@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Capture, captureArgs, foldersToJoin, hookCapture, recordingBusy, recordingFinished, recordingPaused, recordingSettled, rejoinInterrupted, setRecordingPaused, settleRecording, encodeFrame, FrameParser, type CaptureOpts, type CaptureProc, type Frame } from '../src/main/capture'
+import { Capture, captureArgs, foldersToJoin, hookCapture, recordingBusy, recordingFinished, micMuted, recordingPaused, recordingSettled, rejoinInterrupted, setMicMuted, setRecordingPaused, settleRecording, encodeFrame, FrameParser, type CaptureOpts, type CaptureProc, type Frame } from '../src/main/capture'
 import { fakeAudioDuration, fakeCaptureProc, joinFakeParts } from '../src/main/fakeCapture'
 import { fakeMicList, setFakeMics } from '../src/main/fake'
 import { openStore } from '../src/main/store'
@@ -94,10 +94,10 @@ describe('Capture', () => {
 
   it('pause, resume and stop go to the helper as lines', async () => {
     const f = fakeProc(); const c = new Capture(f.proc)
-    c.pause(); c.resume()
+    c.pause(); c.resume(); c.muteMic(true); c.muteMic(false)
     const stopped = c.stop()
     await tick()
-    expect(f.commands).toEqual(['pause', 'resume', 'stop'])
+    expect(f.commands).toEqual(['pause', 'resume', 'mute-mic', 'unmute-mic', 'stop'])
     const ended: unknown[] = []
     c.on('ended', (e) => ended.push(e))
     f.exit(0)
@@ -319,6 +319,25 @@ describe('restart after a crash', () => {
     await recordingFinished('paused-session')
     expect(recordingPaused('paused-session')).toBe(false)
     expect(setRecordingPaused('paused-session', true)).toBe(false)
+  })
+
+  it('the mic switch targets only the active session, is idempotent, and stays off after a helper restart', async () => {
+    const r = rig()
+    r.begin('muted-session')
+    expect(setMicMuted('other', true)).toBe(false)
+    expect(setMicMuted('muted-session', true)).toBe(true)
+    expect(setMicMuted('muted-session', true)).toBe(true)
+    expect(r.procs[0].commands).toEqual(['mute-mic'])
+    expect(micMuted('muted-session')).toBe(true)
+    r.procs[0].exit(null, 'SIGKILL')
+    await vi.waitFor(() => expect(r.procs).toHaveLength(2))
+    expect(r.procs[1].commands).toEqual(['mute-mic'])
+    expect(setMicMuted('muted-session', false)).toBe(true)
+    expect(r.procs[1].commands).toEqual(['mute-mic', 'unmute-mic'])
+    r.stop('muted-session')
+    r.procs[1].exit(0)
+    await recordingFinished('muted-session')
+    expect(micMuted('muted-session')).toBe(false)
   })
 
   it('a long pause stays on the audio timeline after a crash; Stop never restarts a paused helper', async () => {

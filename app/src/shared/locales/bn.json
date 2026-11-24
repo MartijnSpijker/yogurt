@@ -752,5 +752,9 @@
   "Send feedback": "মতামত পাঠান",
   "Help and settings": "সহায়তা ও সেটিংস",
   "Yogurt menu": "Yogurt মেনু",
-  "Restart to update · {version}": "আপডেট করতে পুনরায় চালু করুন · {version}"
+  "Restart to update · {version}": "আপডেট করতে পুনরায় চালু করুন · {version}",
+  "Turn on your microphone": "Turn on your microphone",
+  "Turn off your microphone": "Turn off your microphone",
+  "Your mic is off: only the call is recorded. Click to turn it on.": "Your mic is off: only the call is recorded. Click to turn it on.",
+  "Turn off your mic, so what is said near you is not recorded": "Turn off your mic, so what is said near you is not recorded"
 }

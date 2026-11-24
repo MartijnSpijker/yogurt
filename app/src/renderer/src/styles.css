@@ -185,6 +185,12 @@ html.widget, .widget-pill[data-illustration] { --pill:#232326;--pill-ink:#F7F7FA
 .widget-pill[data-illustration] { width:max-content;border-radius:10px;color:var(--pill-ink);direction:ltr; }
 .widget-pill[data-illustration] .widget-details { position:static;display:flex;align-items:center;gap:12px;height:40px;padding:0 12px; }
 .widget-pill[data-illustration] .widget-details>* { position:static; }
+/* the mic switch: quiet like the timer at rest, plain to see when the mic is off */
+.widget-mic { display:flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--pill-ink);opacity:.7;cursor:pointer;transition:opacity var(--dur-micro, 120ms),background-color var(--dur-micro, 120ms); }
+.widget-mic:hover { opacity:1;background:color-mix(in srgb, var(--pill-ink) 12%, transparent); }
+.widget-mic:focus-visible { outline:2px solid var(--pill-accent);outline-offset:0;opacity:1; }
+.widget-mic[data-muted] { opacity:1;color:#FF8A9B;background:color-mix(in srgb, #FF8A9B 16%, transparent); }
+.widget-wave-muted { color:var(--pill-ink);opacity:.35; }
 .widget-time { white-space:nowrap;font-size:10px;font-weight:500;font-variant-numeric:tabular-nums;line-height:15px;opacity:.8; }
 .widget-preview { position:absolute;left:0;top:52px;display:flex;flex-direction:column;padding:0 4px 12px 12px;color:var(--pill-ink);font-size:14px;line-height:21px;transform-origin:50% 0;cursor:default; }
 /* closed: the transcript stays mounted but unpainted (hidden once the close has played, its live dots paused); the meter repaints only itself */

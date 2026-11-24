@@ -70,7 +70,7 @@ export function fakeCaptureProc(meetingDir: string, startMs = 0, o: { speech?: b
   }
   const started = Date.now()
   if (o.part) writeFileSync(join(meetingDir, `part.${o.part}.json`), JSON.stringify({ startMs }))
-  let sent = 0, paused = false, ended = false
+  let sent = 0, paused = false, ended = false, micMuted = false
   // like the helper: the chosen mic if it is here, else Auto; each start or switch says which mic records
   const here = (uid: string) => fakeMicList().some((m) => m.uid === uid)
   let mic: string | null = o.mic && here(o.mic) ? o.mic : null
@@ -135,7 +135,8 @@ export function fakeCaptureProc(meetingDir: string, startMs = 0, o: { speech?: b
       for (const track of ['me', 'them'] as const) {
         const src = audio[track], from = sent - CHUNK
         const samples = new Float32Array(CHUNK)
-        if (from < src.length) samples.set(src.subarray(from, Math.min(sent, src.length)))
+        // like the helper: a muted mic is silence on the me track
+        if (from < src.length && !(track === 'me' && micMuted)) samples.set(src.subarray(from, Math.min(sent, src.length)))
         lv[track] = level(samples)
         played[track].push(samples)
         stdout.write(encodeFrame({ t: 'pcm', track, ms, samples }))
@@ -149,6 +150,8 @@ export function fakeCaptureProc(meetingDir: string, startMs = 0, o: { speech?: b
     for (const cmd of d.toString().split('\n')) {
       if (cmd === 'pause') paused = true
       else if (cmd === 'resume') paused = false
+      else if (cmd === 'mute-mic') micMuted = true
+      else if (cmd === 'unmute-mic') micMuted = false
       else if (cmd.startsWith('mic ')) {
         const uid = cmd.slice(4).trim()
         if (uid === 'auto' || here(uid)) mic = uid === 'auto' ? null : uid

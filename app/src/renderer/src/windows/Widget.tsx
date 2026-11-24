@@ -101,7 +101,7 @@ function Recording({ view }: { view: WidgetView }) {
   const card = useRef<HTMLDivElement>(null)
   const hover = useWidgetMorph(card, !!view.note, time)
   const press = useDragOrClick(() => window.yogurt.widget.open(), hover)
-  return <RecordingPill ref={card} time={time} warning={!!view.note} data-testid="widget" data-kind="recording" data-open={hover.open} role="group" tabIndex={0}
+  return <RecordingPill ref={card} time={time} warning={!!view.note} micMuted={!!view.micMuted} onMicToggle={() => window.yogurt.widget.muteMic(!view.micMuted)} data-testid="widget" data-kind="recording" data-open={hover.open} role="group" tabIndex={0}
     className="widget-morph" {...press}
     onMouseMove={e => hover.pointer(e.clientX, e.clientY)}
     onMouseLeave={() => hover.pointer(-1, -1)}

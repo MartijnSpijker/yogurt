@@ -3,7 +3,7 @@ import { BrowserWindow, ipcMain, Notification, screen } from 'electron'
 import { join } from 'node:path'
 import type { Meeting } from './store'
 import { WidgetModel } from './widgetModel'
-import { onRecordingEvent, recordingFinished } from './capture'
+import { onRecordingEvent, recordingFinished, setMicMuted } from './capture'
 import { onMeetingChange, onMeetingStart, onMeetingStop, stopSavePending } from './meeting'
 import type { WidgetView } from '../shared/types'
 import { floatingType, floatOverFullScreen } from './float'
@@ -12,7 +12,7 @@ import { t, onLanguage } from '../shared/i18n'
 import { widgetLayout, widgetDragLayout, widgetRestLayout, widgetContains, type WidgetSurface, type WidgetLayout } from '../shared/widgetMorph'
 
 const BACKGROUND = process.env.YOGURT_BACKGROUND === '1'
-const FIRST_W = 127, FIRST_H = 42
+const FIRST_W = 153, FIRST_H = 42
 
 /** Remembered while Yogurt runs, including the next meeting and temporary warning cards. */
 let lastWidth = FIRST_W
@@ -201,6 +201,7 @@ export function createWidget(d: { open(meetingId: string): void; stop(meetingId:
       speech = speechSample(speech, e, performance.timeOrigin + performance.now())
       broadcast('widget:level', { me: e.me, them: e.them, speech })
     } else if (e.t === 'paused' && e.meetingId === model.meetingId) { model.pause(e.paused, e.at); push() }
+    else if (e.t === 'mic-muted' && e.meetingId === model.meetingId) { model.muteMic(e.muted); push() }
     else if (e.t === 'warn') { model.warn(e.code); push() }
     else if (e.t === 'gave-up') model.gaveUp()
     else if (e.t === 'hiccup') {
@@ -221,6 +222,11 @@ export function createWidget(d: { open(meetingId: string): void; stop(meetingId:
     d.open(id)
   })
   ipcMain.on('widget:stop', () => { const id = model.meetingId; if (id && model.view(Date.now())?.kind === 'recording') { stopPressed = true; d.stop(id) } })
+  ipcMain.on('widget:mute-mic', (_e, muted: unknown) => {
+    const id = model.meetingId
+    if (typeof muted !== 'boolean' || !id || model.view(Date.now())?.kind !== 'recording') return
+    if (!setMicMuted(id, muted)) push()
+  })
   ipcMain.handle('widget:layout', () => win && !win.isDestroyed() ? layout : null)
   ipcMain.on('widget:surface', (e, value: unknown) => {
     if (!win || win.isDestroyed() || e.sender !== win.webContents || !value || typeof value !== 'object') return

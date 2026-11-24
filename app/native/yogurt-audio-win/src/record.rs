@@ -24,6 +24,8 @@ struct Recorder {
     mic: Option<Stream>,
     sys: Option<Stream>,
     paused: bool,
+    /// the widget's mic switch: while on, the mic's samples become silence (me.ogg keeps its time, nothing said is kept)
+    mic_muted: bool,
     /// the microphone the person chose (its ID); None is Auto, Windows' default input, followed as it changes
     mic_uid: Option<String>,
     mic_rebuild: Option<Instant>,
@@ -42,6 +44,7 @@ pub fn run(dir: &Path, o: Options) -> i32 {
         mic: None,
         sys: None,
         paused: false,
+        mic_muted: false,
         mic_uid: o.mic,
         mic_rebuild: None,
         sys_rebuild: None,
@@ -79,8 +82,11 @@ pub fn run(dir: &Path, o: Options) -> i32 {
             due = due.min(d);
         }
         match rx.recv_timeout(due.saturating_duration_since(now)) {
-            Ok(Ev::Mic(b)) => {
+            Ok(Ev::Mic(mut b)) => {
                 if !r.paused {
+                    if r.mic_muted {
+                        b.fill(0.0);
+                    }
                     r.me.append(&b, None, r.clock.now_ms())
                 }
             }
@@ -277,6 +283,8 @@ impl Recorder {
                 self.me.resync();
                 self.them.resync();
             }
+            "mute-mic" => self.mic_muted = true,
+            "unmute-mic" => self.mic_muted = false,
             "stop" => return true,
             _ if c.starts_with("mic ") => self.choose_mic(c[4..].trim()),
             _ => log(&format!("unknown command: {c}")),

@@ -161,6 +161,8 @@ export class Capture extends EventEmitter {
   }
   pause() { return !this.stopping && this.send('pause') }
   resume() { return !this.stopping && this.send('resume') }
+  /** the widget's mic switch: the helper turns the mic's audio into silence (on) or records it again (off) */
+  muteMic(on: boolean) { return !this.stopping && this.send(on ? 'mute-mic' : 'unmute-mic') }
   /** records from this mic from now on (null: Auto), without stopping */
   setMic(uid: string | null) { return !this.stopping && this.send(uid ? `mic ${uid}` : 'mic auto') }
 
@@ -247,6 +249,7 @@ export type RecordingEvent =
   | { t: 'hiccup' }
   | { t: 'gave-up' }
   | { t: 'paused'; meetingId: string; paused: boolean; at: number }
+  | { t: 'mic-muted'; meetingId: string; muted: boolean }
 const recordingListeners: Array<(e: RecordingEvent) => void> = []
 export const onRecordingEvent = (fn: (e: RecordingEvent) => void) => { recordingListeners.push(fn); return () => { const i = recordingListeners.indexOf(fn); if (i >= 0) recordingListeners.splice(i, 1) } }
 export const tell = (e: RecordingEvent) => { for (const fn of [...recordingListeners]) { try { fn(e) } catch (err) { console.error('recording listener failed', err) } } }
@@ -258,8 +261,18 @@ export const onCaptureStart = (fn: (c: Capture, meetingId: string) => void) => {
  * The meeting being recorded: its folder, how many restarts it has had (each restart is a part), and its "files are
  * final" promise, made when it starts so a hook that runs before ours on Stop still waits for the recorder
  */
-let session: { id: string; dir: string; parts: number; paused: boolean; startedAt: number; restart?: () => void; join: (dir: string) => Promise<void>; settled: Promise<void>; settle: () => void } | null = null
+let session: { id: string; dir: string; parts: number; paused: boolean; micMuted: boolean; startedAt: number; restart?: () => void; join: (dir: string) => Promise<void>; settled: Promise<void>; settle: () => void } | null = null
 export const recordingPaused = (id: string): boolean => session?.id === id && session.paused
+/** the person turned their mic off in the widget: their side is recorded as silence until they turn it on */
+export const micMuted = (id: string): boolean => session?.id === id && session.micMuted
+export function setMicMuted(id: string, muted: boolean): boolean {
+  if (!session || session.id !== id || !active) return false
+  if (session.micMuted === muted) return true
+  if (!active.muteMic(muted)) return false
+  session.micMuted = muted
+  tell({ t: 'mic-muted', meetingId: id, muted })
+  return true
+}
 /** Pause the current helper without ending its files, transcript session or meeting. */
 export function setRecordingPaused(id: string, paused: boolean): boolean {
   if (!session || session.id !== id || !active) return false
@@ -358,7 +371,7 @@ export function hookCapture(p: {
     const dir = p.dirOf(m.id)
     let settle!: () => void
     const settled: Promise<void> = new Promise<void>((r) => { settle = r }).finally(() => { inFlight.delete(settled); if (finished.get(m.id) === settled) finished.delete(m.id) })
-    const s: NonNullable<typeof session> = session = { id: m.id, dir, parts: m.resume?.part ?? 0, paused: false, startedAt: Date.now() - (m.resume?.startMs ?? 0), join: p.join ?? joinParts, settled, settle }
+    const s: NonNullable<typeof session> = session = { id: m.id, dir, parts: m.resume?.part ?? 0, paused: false, micMuted: false, startedAt: Date.now() - (m.resume?.startMs ?? 0), join: p.join ?? joinParts, settled, settle }
     finished.set(m.id, settled)
     const speech = p.speech?.(m.id) ?? null
     const micOpt = () => { const mic = p.mic?.() ?? null; return mic ? { mic } : {} }
@@ -394,6 +407,8 @@ export function hookCapture(p: {
         policy.ended(e)
       })
       for (const fn of [...captureListeners]) { try { fn(c, m.id) } catch (err) { console.error('capture listener failed', err) } }
+      // a restarted helper starts with the mic on: a mic the person turned off stays off
+      if (s.micMuted) c.muteMic(true)
     }
     const base = m.resume ? { part: m.resume.part, startMs: m.resume.startMs, ...(speech ? { speech } : {}) } : speech ? { speech } : undefined
     const mic = micOpt()

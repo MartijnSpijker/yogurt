@@ -59,6 +59,8 @@ export type YogurtApi = {
     onLevel(cb: (lv: MeterPacket) => void): () => void
     open(): void
     stop(): void
+    /** turns the person's own mic off (true) or on again during the recording */
+    muteMic(muted: boolean): void
     layout(): Promise<WidgetLayout | null>
     onLayout(cb: (layout: WidgetLayout) => void): () => void
     onPointer(cb: (point: { x: number; y: number }) => void): () => void
@@ -428,6 +430,8 @@ export type MicsView = { devices: MicDevice[]; choice: string | null; using: str
 export type WidgetView = {
   kind: 'recording' | 'captured'
   paused?: true
+  /** the person turned their mic off in the widget: only the call is recorded */
+  micMuted?: true
   meetingId: string
   title: string
   /** time recorded as of `at` (main's clock); the page counts on from there while recording */

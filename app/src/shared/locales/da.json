@@ -764,5 +764,9 @@
   "Send feedback": "Send feedback",
   "Help and settings": "Hjælp og indstillinger",
   "Yogurt menu": "Yogurt-menu",
-  "Restart to update · {version}": "Genstart for at opdatere · {version}"
+  "Restart to update · {version}": "Genstart for at opdatere · {version}",
+  "Turn on your microphone": "Turn on your microphone",
+  "Turn off your microphone": "Turn off your microphone",
+  "Your mic is off: only the call is recorded. Click to turn it on.": "Your mic is off: only the call is recorded. Click to turn it on.",
+  "Turn off your mic, so what is said near you is not recorded": "Turn off your mic, so what is said near you is not recorded"
 }

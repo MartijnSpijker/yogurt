@@ -85,6 +85,8 @@ struct Recorder {
     mic_gen: u64,
     sys_gen: u64,
     paused: bool,
+    /// the widget's mic switch: while on, the mic's samples become silence (me.ogg keeps its time, nothing said is kept)
+    mic_muted: bool,
     finishing: bool,
     /// the mic the person chose (its source name); None is Auto, the default input, followed as it changes
     mic_uid: Option<String>,
@@ -193,6 +195,8 @@ impl Recorder {
         match c {
             "pause" => { self.paused = true; self.me.flush_pending(); self.them.flush_pending() }
             "resume" => { self.paused = false; self.me.resync(); self.them.resync() }
+            "mute-mic" => self.mic_muted = true,
+            "unmute-mic" => self.mic_muted = false,
             "stop" => self.finish(),
             _ if c.starts_with("mic ") => { let a = c[4..].trim().to_string(); self.choose_mic(&a) }
             _ => eprintln!("unknown command: {c}"),
@@ -201,8 +205,9 @@ impl Recorder {
 
     fn handle(&mut self, m: Msg) {
         match m {
-            Msg::Audio { track, gen, samples, arrived } => {
+            Msg::Audio { track, gen, mut samples, arrived } => {
                 if self.paused || self.finishing { return }
+                if self.mic_muted && track == Tr::Me { samples.fill(0.0) }
                 match track {
                     Tr::Me if gen == self.mic_gen && self.mic.is_some() => self.me.append(&samples, None, arrived),
                     // the speakers' stream says when it heard each buffer: the time it arrived, less its length
@@ -334,7 +339,7 @@ fn record(args: &[String], dir: &Path) {
     let mut rec = Recorder {
         me: Track::new("me", dir, part, start_ms, Box::new(move |d| { let _ = o1.send(d); })),
         them: Track::new("them", dir, part, start_ms, Box::new(move |d| { let _ = o2.send(d); })),
-        mic: None, sys: None, mic_gen: 0, sys_gen: 0, paused: false, finishing: false,
+        mic: None, sys: None, mic_gen: 0, sys_gen: 0, paused: false, mic_muted: false, finishing: false,
         mic_uid: arg_value(args, "--mic"), snap, tx: tx.clone(), out, clock,
         mic_rebuild: None, sys_rebuild: None,
     };
