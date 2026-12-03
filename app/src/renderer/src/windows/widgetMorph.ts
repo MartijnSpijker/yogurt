@@ -3,7 +3,7 @@ import { motion } from '../motion'
 import { WidgetIntent, widgetContains, widgetExpanded, type WidgetLayout } from '../../../shared/widgetMorph'
 
 /** the resting pill's width besides its timer: logo, meter, gaps and the mic switch */
-const MIC_PILL = 109
+const MIC_PILL = 111
 
 /** The same surface and details travel between the two shapes. */
 export function useWidgetMorph(card: React.RefObject<HTMLDivElement | null>, warning: boolean, time: string) {
@@ -59,9 +59,10 @@ export function useWidgetMorph(card: React.RefObject<HTMLDivElement | null>, war
         if (!immediate && (!reduced || 'opacity' in to)) animations.current.push(node.animate([from, to] as Keyframe[], { duration: reduced ? motion.micro : ms, easing: ease, delay: reduced ? 0 : delay, fill: 'both' }))
       }
       animate(el, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.width}px`, height: `${box.height}px`, borderRadius: opened ? '16px' : '10px' })
-      // logo, meter, time, mic switch (after the time when resting; before the meter when open)
+      // logo, meter, time, mic switch: the switch stays at the right end in both shapes, so it doesn't run away from a
+      // pointer that rests on it while the card opens
       const positions = opened
-        ? [[16, 17], [box.width - timerWidth - 43, 18], [box.width - timerWidth - 16, 18.5], [box.width - timerWidth - 73, 15]]
+        ? [[16, 17], [box.width - timerWidth - 73, 18], [box.width - timerWidth - 46, 18.5], [box.width - 38, 15]]
         : [[12, 11], [42, 12], [69, 12.5], [69 + timerWidth + 6, 10]]
       items.forEach((item, i) => animate(item, { transform: `translate(${positions[i][0]}px,${positions[i][1]}px)` }))
       body.style.width = `${expanded.width - 2}px`; body.style.height = `${expanded.height - 54}px`

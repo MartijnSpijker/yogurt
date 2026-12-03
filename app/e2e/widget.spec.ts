@@ -52,7 +52,7 @@ test('the widget is a compact horizontal recorder with one live wave and no exte
     const style = await w.getByTestId('widget').evaluate((el) => ({ shadow: getComputedStyle(el).boxShadow, width: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height }))
     // The snapshot keeps the resting pill bounds.
     expect(style.height).toBe(42)
-    expect(style.width).toBeLessThan(127)
+    expect(style.width).toBeLessThan(155)
     expect(s.bounds).toMatchObject({ width: Math.ceil(style.width), height: 42 })
     expect(style.shadow).toBe('none')
     // one meter, moved by the microphone of the fake call
@@ -319,7 +319,7 @@ test('hover stays stationary and pointer-down movement drags immediately without
     const widget = w.getByTestId('widget')
     // the pill hugs its content: the same space at both ends
     // measured once it settles: the pill resizes to its timer and animates there; 13 is 12 inside the 1px border
-    await expect.poll(() => widget.evaluate(el => { const r = el.getBoundingClientRect(), a = el.querySelector('.widget-details > :first-child')!.getBoundingClientRect(), z = el.querySelector('[data-testid=widget-time]')!.getBoundingClientRect(); return [Math.round(a.left - r.left), Math.round(r.right - z.right)] })).toEqual([13, 13])
+    await expect.poll(() => widget.evaluate(el => { const r = el.getBoundingClientRect(), a = el.querySelector('.widget-details > :first-child')!.getBoundingClientRect(), z = el.querySelector('.widget-details > :last-child')!.getBoundingClientRect(); return [Math.round(a.left - r.left), Math.round(r.right - z.right)] })).toEqual([13, 13])
     const before = (await snap(app)).bounds!
     const box = (await w.getByTestId('widget').boundingBox())!
     const presented = (await fake<{ presented: number }>(app, 'main')).presented

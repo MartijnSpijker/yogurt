@@ -12,7 +12,7 @@ import { t, onLanguage } from '../shared/i18n'
 import { widgetLayout, widgetDragLayout, widgetRestLayout, widgetContains, type WidgetSurface, type WidgetLayout } from '../shared/widgetMorph'
 
 const BACKGROUND = process.env.YOGURT_BACKGROUND === '1'
-const FIRST_W = 153, FIRST_H = 42
+const FIRST_W = 155, FIRST_H = 42
 
 /** Remembered while Yogurt runs, including the next meeting and temporary warning cards. */
 let lastWidth = FIRST_W
@@ -223,9 +223,12 @@ export function createWidget(d: { open(meetingId: string): void; stop(meetingId:
   })
   ipcMain.on('widget:stop', () => { const id = model.meetingId; if (id && model.view(Date.now())?.kind === 'recording') { stopPressed = true; d.stop(id) } })
   ipcMain.on('widget:mute-mic', (_e, muted: unknown) => {
-    const id = model.meetingId
-    if (typeof muted !== 'boolean' || !id || model.view(Date.now())?.kind !== 'recording') return
-    if (!setMicMuted(id, muted)) push()
+    const id = model.meetingId, kind = model.view(Date.now())?.kind
+    if (typeof muted !== 'boolean' || !id || kind !== 'recording') { console.info(`MIC widget switch ignored: ${id ? kind ?? 'no view' : 'no meeting'}`); return }
+    const ok = setMicMuted(id, muted)
+    // in main.log, next to the LEVEL lines that show the mic going quiet
+    console.info(`MIC ${muted ? 'off' : 'on'} from the widget${ok ? '' : ': the recorder did not take it'}`)
+    if (!ok) push()
   })
   ipcMain.handle('widget:layout', () => win && !win.isDestroyed() ? layout : null)
   ipcMain.on('widget:surface', (e, value: unknown) => {

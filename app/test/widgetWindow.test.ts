@@ -83,7 +83,7 @@ describe('floating recorder placement', () => {
     expect(win.options.width).toBeGreaterThanOrEqual(340)
     expect(win.options.height).toBeGreaterThanOrEqual(446)
     expect(win.setIgnoreMouseEvents).toHaveBeenCalledWith(true, { forward: true })
-    expect(widget.snapshot().bounds).toMatchObject({ width: 153, height: 42 })
+    expect(widget.snapshot().bounds).toMatchObject({ width: 155, height: 42 })
   })
   it('uses a tool window on Windows without taking focus', async () => {
     const { createWidget } = await import('../src/main/widget')
@@ -120,7 +120,7 @@ describe('floating recorder placement', () => {
     expect(chosen).toEqual({ ...before, x: before.x - 100, y: before.y + 10 })
     expect(win.getBounds()).toEqual({ ...frame, x: frame.x - 100, y: frame.y + 10 })
     send('widget:size', 144, 42)
-    expect(widget.snapshot().bounds).toEqual({ ...chosen, x: chosen.x + 9, width: 144 })
+    expect(widget.snapshot().bounds).toEqual({ ...chosen, x: chosen.x + 11, width: 144 })
     const resized = widget.snapshot().bounds
     state.stop!({ id: 'meeting' })
     state.start!({ id: 'next', title: 'Next meeting', startedAt: 1 })
@@ -176,7 +176,7 @@ describe('floating recorder placement', () => {
     send('widget:pressed', true); send('widget:size', 160, 42)
     expect(widget.snapshot().bounds).toEqual(before)
     send('widget:pressed', false); send('widget:size', 160, 42)
-    expect(widget.snapshot().bounds).toEqual({ ...before, x: before.x - 7, width: 160 })
+    expect(widget.snapshot().bounds).toEqual({ ...before, x: before.x - 5, width: 160 })
   })
   it('restores the normal card after dragging during opening, dropping, closing and reopening', async () => {
     const { widgetLayout, widgetExpanded, WidgetIntent } = await import('../src/shared/widgetMorph')
@@ -214,11 +214,11 @@ describe('floating recorder placement', () => {
   })
   it('turns inward at both screen edges without changing the pill anchor', () => {
     send('widget:drag', 9999, 9999); send('widget:drag-end')
-    expect(widget.snapshot().bounds).toEqual({ x: 1047, y: 758, width: 153, height: 42 })
+    expect(widget.snapshot().bounds).toEqual({ x: 1045, y: 758, width: 155, height: 42 })
     expect(win.getBounds().x + win.getBounds().width).toBe(1200)
     expect(win.getBounds().y + win.getBounds().height).toBe(800)
     send('widget:drag', -9999, -9999); send('widget:drag-end')
-    expect(widget.snapshot().bounds).toEqual({ x: -1000, y: -200, width: 153, height: 42 })
+    expect(widget.snapshot().bounds).toEqual({ x: -1000, y: -200, width: 155, height: 42 })
     expect(win.getBounds()).toMatchObject({ x: -1000, y: -200 })
   })
   it('refits after display changes and removes its display listeners on stop', () => {
